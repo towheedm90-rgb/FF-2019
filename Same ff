@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lite Royale</title>
+
+<style>
+body{margin:0;overflow:hidden;background:#111;}
+canvas{display:block;background:#1f1f1f;}
+#shootBtn{
+position:fixed;
+bottom:80px;
+right:40px;
+width:65px;height:65px;
+border-radius:50%;
+background:red;color:white;border:none;
+}
+#health{
+position:fixed;top:10px;left:10px;
+color:white;font-family:Arial;
+}
+</style>
+</head>
+<body>
+
+<div id="health">Health: 100</div>
+<canvas id="gameCanvas"></canvas>
+<button id="shootBtn">FIRE</button>
+
+<script>
+const canvas=document.getElementById("gameCanvas");
+const ctx=canvas.getContext("2d");
+
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let player={x:canvas.width/2,y:canvas.height/2,size:20,health:100};
+let enemies=[];
+let bullets=[];
+
+let maxEnemies=4; // reduced for smoothness
+let maxBullets=5;
+
+for(let i=0;i<maxEnemies;i++){
+spawnEnemy();
+}
+
+function spawnEnemy(){
+enemies.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+size:20,
+speed:0.7
+});
+}
+
+let touchX=player.x,touchY=player.y;
+
+canvas.addEventListener("touchmove",e=>{
+let rect=canvas.getBoundingClientRect();
+touchX=e.touches[0].clientX-rect.left;
+touchY=e.touches[0].clientY-rect.top;
+});
+
+document.getElementById("shootBtn").onclick=()=>{
+if(bullets.length>=maxBullets) return;
+
+let angle=Math.atan2(touchY-player.y,touchX-player.x);
+bullets.push({
+x:player.x,y:player.y,
+dx:Math.cos(angle)*6,
+dy:Math.sin(angle)*6,
+life:60
+});
+};
+
+function update(){
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+// Smooth movement
+player.x += (touchX-player.x)*0.15;
+player.y += (touchY-player.y)*0.15;
+
+// Draw player
+ctx.fillStyle="lime";
+ctx.fillRect(player.x,player.y,player.size,player.size);
+
+// Enemy AI (simple)
+for(let i=enemies.length-1;i>=0;i--){
+let enemy=enemies[i];
+let dx=player.x-enemy.x;
+let dy=player.y-enemy.y;
+let dist=Math.sqrt(dx*dx+dy*dy);
+
+enemy.x += (dx/dist)*enemy.speed;
+enemy.y += (dy/dist)*enemy.speed;
+
+if(dist<25){
+player.health -=0.2;
+}
+
+ctx.fillStyle="red";
+ctx.fillRect(enemy.x,enemy.y,enemy.size,enemy.size);
+}
+
+// Bullets optimized
+for(let i=bullets.length-1;i>=0;i--){
+let bullet=bullets[i];
+
+bullet.x+=bullet.dx;
+bullet.y+=bullet.dy;
+bullet.life--;
+
+ctx.fillStyle="yellow";
+ctx.fillRect(bullet.x,bullet.y,5,5);
+
+for(let j=enemies.length-1;j>=0;j--){
+let enemy=enemies[j];
+let dx=enemy.x-bullet.x;
+let dy=enemy.y-bullet.y;
+
+if(Math.sqrt(dx*dx+dy*dy)<15){
+enemies.splice(j,1);
+bullets.splice(i,1);
+spawnEnemy();
+break;
+}
+}
+
+if(bullet.life<=0){
+bullets.splice(i,1);
+}
+}
+
+document.getElementById("health").innerText="Health: "+Math.floor(player.health);
+
+if(player.health>0){
+requestAnimationFrame(update);
+}else{
+alert("GAME OVER");
+}
+}
+
+update();
+</script>
+</body>
+</html>
